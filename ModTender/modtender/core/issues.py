@@ -42,6 +42,7 @@ SEARCH_URLS = {
     "dayz": "https://steamcommunity.com/workshop/browse/?appid=221100&searchtext={q}",
     "warhammer3": "https://steamcommunity.com/workshop/browse/?appid=1142710&searchtext={q}",
     "planetzoo": "https://www.nexusmods.com/planetzoo/search/?gsearch={q}",
+    "manorlords": "https://www.nexusmods.com/manorlords/search/?gsearch={q}",
 }
 
 
@@ -108,7 +109,14 @@ def analyze(scan: ScanResult) -> list[Issue]:
     enabled = [m for m in scan.mods if m.enabled]
     name_rule = re.compile(gdef.name_rule) if gdef.name_rule else None
 
-    if scan.folder_missing:
+    if scan.folder_missing and gdef.id == "manorlords":
+        issues.append(Issue(
+            INFO, "No ~mods folder yet",
+            f"Manor Lords loads mods from a folder you make yourself:\n{game.mods_dir}",
+            "Create it (ModTender can do it for you), then install mods with Install mod or by dragging them in.",
+            action="mkdir", action_label="Create the ~mods folder",
+        ))
+    elif scan.folder_missing:
         issues.append(Issue(
             WARNING, "Mod folder doesn't exist yet",
             f"ModTender expected this game's mods in:\n{game.mods_dir}",
@@ -315,6 +323,9 @@ def analyze(scan: ScanResult) -> list[Issue]:
         elif gdef.id in ("arma3", "dayz"):
             from .arma import analyze_arma3
             found = analyze_arma3(scan.mods, game_name=gdef.name, check_keys=gdef.id == "arma3")
+        elif gdef.id == "manorlords":
+            from .manorlords import analyze_manorlords
+            found = analyze_manorlords(scan.mods, game.mods_dir)
         elif gdef.id == "planetzoo":
             from .planetzoo import analyze_planetzoo
             found = analyze_planetzoo(scan.mods)

@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-08 06:00",
+ "updated": "2026-12-05 12:00",
  "kinds": {
   "official": "Official",
   "trusted": "Trusted community site",
@@ -640,6 +640,28 @@
    "tips": [
     "Unzip the mod first: ovldata needs the mod's folder, not the .zip, and not a folder inside a folder.",
     "Most new species need ACSE installed too."
+   ]
+  },
+  "manorlords": {
+   "name": "Manor Lords",
+   "sources": [
+    {
+     "name": "Nexus Mods",
+     "kind": "trusted",
+     "url": "https://www.nexusmods.com/manorlords",
+     "note": "Where nearly all Manor Lords mods are posted. Download, then drop the zip on ModTender's Mods page."
+    },
+    {
+     "name": "RE-UE4SS for Manor Lords",
+     "kind": "loader",
+     "url": "https://www.nexusmods.com/manorlords/mods/229",
+     "note": "The script mod loader. Only needed for mods that say they need UE4SS."
+    }
+   ],
+   "tips": [
+    "Manor Lords has no official mod support yet. After a game update, turn mods off until they're updated.",
+    "Newer mods are three files (.pak, .utoc, .ucas) with the same name. Keep all three together in ~mods.",
+    "The developer asks players not to report bugs while mods are on."
    ]
   }
  }

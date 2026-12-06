@@ -21,6 +21,7 @@ APP_IDS = {
     "ets2": 227300, "ats": 270880, "sims4": 1222670, "cs2": 949230, "snowrunner": 1465360,
     "arma3": 107410, "reforger": 1874880, "deadlock": 1422450,
     "dayz": 221100, "warhammer3": 1142710, "planetzoo": 703080,
+    "manorlords": 1363080,
 }
 
 # What tends to break after a patch, per game: (what to look for, advice).
@@ -68,6 +69,10 @@ RISKS = {
     "warhammer3": ("Mods that change units, factions or scripts",
                    "Big Warhammer III patches break many mods until they're updated. Turn mods off in the launcher "
                    "before a campaign, and don't continue a modded campaign until its mods are updated."),
+    "manorlords": ("Almost every mod, and UE4SS script mods most of all",
+                   "Manor Lords has no official mod support, so most updates break mods. The developer asks players "
+                   "to remove mods after an update: turn them off, check the mod pages for updated versions, and "
+                   "don't report bugs while mods are on."),
     "planetzoo": ("ACSE and new-species mods",
                   "After a Planet Zoo update, update ACSE first: most species mods need it. Remove mods that "
                   "haven't been updated if the game won't load."),

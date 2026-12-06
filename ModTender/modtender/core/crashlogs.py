@@ -75,6 +75,15 @@ def find_logs(game) -> list[Path]:
             newest = []
         for d in newest:
             found += [d / "error.log", d / "console.log", d / "crash.log"]
+    if gid == "manorlords":
+        saved = paths.LOCALAPPDATA / "ManorLords" / "Saved"
+        found += [saved / "Logs" / "ManorLords.log"]
+        try:  # Unreal's crash folders: Saved/Crashes/UECC-Windows-…/ManorLords.log
+            crashes = sorted((d for d in (saved / "Crashes").iterdir() if d.is_dir()), key=lambda d: d.stat().st_mtime)
+        except OSError:
+            crashes = []
+        for d in crashes[-2:]:
+            found += list(d.glob("*.log"))
     return sorted((p for p in found if p.is_file()), key=lambda p: p.stat().st_mtime, reverse=True)
 
 
@@ -125,6 +134,9 @@ def analyze_log(path: Path, mods: list) -> CrashReport | None:
         report = _smapi(path, text, when)
     elif re.search(r"^\[(Info|Message|Error|Warning|Fatal|Debug)\s*:", text[:20000], re.M):
         report = _bepinex(path, text, when)
+    elif re.search(r"^\[\d{4}\.\d{2}\.\d{2}-\d{2}\.\d{2}\.\d{2}:\d{3}\]\[\s*\d+\]Log\w+", text[:20000], re.M) \
+            or "LogPakFile" in text[:200000]:
+        report = _unreal(path, text, when)
     elif re.search(r"(Farming Simulator|GIANTS Engine)", text[:5000]):
         report = _farming_sim(path, text, when)
     elif name == "latest.log" or re.search(r"\[main/(INFO|WARN|ERROR)\]", text[:20000]):
@@ -288,6 +300,34 @@ def _bepinex(path: Path, text: str, when: datetime) -> CrashReport:
         _add(suspects, m.group(1), f"BepInEx couldn't load it: {m.group(2).strip()}")
     return CrashReport(path, "log", when, "Errors in the last game session", _ranked(suspects),
                        _excerpt(text, r"^\[(Error|Fatal)|Could not load"))
+
+
+def _unreal(path: Path, text: str, when: datetime) -> CrashReport:
+    """Unreal Engine game log (Manor Lords and other UE4/UE5 games with .pak mods in ~mods)."""
+    suspects: dict[str, Suspect] = {}
+    mounted = []
+    for m in re.finditer(r"(?:Mount(?:ing|ed)[^\n]*?|IoStore container[^\n]*?)[\\/]~mods[\\/](?:[^\\/\n\"]+[\\/])*"
+                         r"([^\\/\n\"]+?)\.(?:pak|utoc)", text, re.I):
+        if m.group(1) not in mounted:
+            mounted.append(m.group(1))
+    # Lines that name a mod file together with a problem point straight at it.
+    for line in text.split("\n"):
+        if "~mods" in line and re.search(r"(error|fail|corrupt|invalid|mismatch|unable|couldn't|could not)", line, re.I):
+            m = re.search(r"~mods[\\/](?:[^\\/\n\"]+[\\/])*([^\\/\n\"]+?)\.(?:pak|utoc|ucas)", line, re.I)
+            if m:
+                _add(suspects, m.group(1) + ".pak", "The game reported a problem loading this mod")
+                suspects[(m.group(1) + ".pak").lower()].hits += 50
+    crashed = bool(re.search(r"(Fatal error!|Unhandled Exception|Assertion failed|=== Critical error: ===|"
+                             r"EXCEPTION_ACCESS_VIOLATION)", text))
+    if crashed and not suspects:
+        for name in mounted:
+            _add(suspects, name + ".pak", "Loaded from ~mods when the game crashed (the log doesn't say which "
+                                          "mod caused it: try Find broken mod)")
+    summary = ("The game crashed" if crashed else "Problems in the last session") + (
+        f" with {len(mounted)} mod{'s' if len(mounted) != 1 else ''} loaded from ~mods" if mounted else "")
+    return CrashReport(path, "crash" if crashed else "log", when, summary, _ranked(suspects),
+                       _excerpt(text, r"(Fatal error|Unhandled Exception|Assertion failed|Critical error|"
+                                      r"~mods.*(error|fail|corrupt|invalid|mismatch))"))
 
 
 def _farming_sim(path: Path, text: str, when: datetime) -> CrashReport:

@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import backups, paths
-from .games import Game
+from .games import Game, companion_files
 from .issues import ACTION_ORDER, Issue
 from .log import log
 
@@ -49,9 +49,22 @@ def _in_mods(game: Game, name: str) -> Path:
 def _quarantine(game: Game, path: Path) -> Path:
     folder = paths.quarantine_dir(game.id) / datetime.now().strftime("%Y-%m-%d")
     folder.mkdir(parents=True, exist_ok=True)
+    extra = companion_files(game.definition, path)
     dest = _unique(folder / path.name)
     shutil.move(str(path), str(dest))
+    for p in extra:  # keep mod.utoc / mod.ucas with their mod.pak
+        shutil.move(str(p), str(dest.with_suffix(p.suffix)))
     return dest
+
+
+def _move_set(game: Game, src: Path, dest: Path) -> None:
+    extra = companion_files(game.definition, src)
+    for p in extra:
+        if (dest.parent / p.name).exists():
+            raise FixError(f"'{p.name}' is already in {dest.parent}")
+    shutil.move(str(src), str(dest))
+    for p in extra:
+        shutil.move(str(p), str(dest.parent / p.name))
 
 
 def _disable(game: Game, name: str) -> str:
@@ -60,7 +73,7 @@ def _disable(game: Game, name: str) -> str:
     if dest.exists():
         # An older disabled copy with the same name: park that one in quarantine instead of failing.
         _quarantine(game, dest)
-    shutil.move(str(src), str(dest))
+    _move_set(game, src, dest)
     return f"Disabled {name}"
 
 
@@ -71,7 +84,7 @@ def _enable(game: Game, name: str) -> str:
     dest = game.mods_dir / name
     if dest.exists():
         raise FixError(f"a file called '{name}' is already in the mods folder")
-    shutil.move(str(src), str(dest))
+    _move_set(game, src, dest)
     return f"Enabled {name}"
 
 
@@ -80,7 +93,13 @@ def _rename(game: Game, name: str, new: str) -> str:
     dest = game.mods_dir / new
     if dest.exists():
         raise FixError(f"'{new}' already exists")
+    extra = companion_files(game.definition, src)
+    for p in extra:
+        if dest.with_suffix(p.suffix).exists():
+            raise FixError(f"'{dest.with_suffix(p.suffix).name}' already exists")
     src.rename(dest)
+    for p in extra:  # mod.utoc / mod.ucas are renamed with mod.pak, or the game can't match them up
+        p.rename(dest.with_suffix(p.suffix))
     return f"Renamed {name} → {new}"
 
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.0
+- **Manor Lords.** Pak mods in ManorLords\\Content\\Paks\\~mods (Steam, Xbox app and GOG installs).
+  - Newer Unreal Engine 5 mods are three files (.pak, .utoc, .ucas). ModTender shows each set as one mod and always moves, renames, quarantines and backs up all three together.
+  - Checks: mods missing one of their three files (they don't load or crash the game), mods placed outside ~mods, script mods without the UE4SS loader, and mods whose names don't end in _P.
+  - Install mod understands Manor Lords zips: pak mods go into ~mods, UE4SS script mods go to Binaries\\Win64\\Mods (switched on), and zips laid out from the game folder are unpacked there.
+  - Reads the game's log and Unreal crash folders, warns after game updates (the developer asks players to remove mods after updates), and Play works.
+  - No ~mods folder yet? The Issues page offers to create it.
+
 ## 0.29.4
 - Mod updates now leaves CurseForge modpacks (like ATM10) alone. Packs are tested at exact mod versions, and updating single mods can stop the game starting or block joining servers that run the pack. Update the whole pack in CurseForge instead. If you really want to, there's an "Allow for this pack anyway" button. Instances you put together yourself work as before.
 

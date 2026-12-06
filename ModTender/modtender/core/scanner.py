@@ -411,6 +411,9 @@ def scan_game(game: Game, deep: bool = False, progress=None) -> ScanResult:
             continue
         if gdef.id == "deadlock" and re.match(r"^.+_\d{3}\.vpk$", entry.name, re.I):
             continue  # data part of a bigger Deadlock mod (pak03_000.vpk): it belongs to pak03_dir.vpk
+        if gdef.companions and entry.suffix.lower() in gdef.companions and any(
+                entry.with_suffix(e).is_file() for e in (".pak", ".PAK")):
+            continue  # mod.utoc / mod.ucas belong to mod.pak, which is listed (and moved) for all three
         if gdef.folder_prefix and origin == "local" and not entry.name.startswith(gdef.folder_prefix):
             continue  # e.g. Arma 3's own folders next to its @mods
         try:
@@ -436,7 +439,15 @@ def scan_game(game: Game, deep: bool = False, progress=None) -> ScanResult:
                     strays.append(entry)
                 continue
             kind = "archive" if ext in ARCHIVE_EXTS else "file"
-            mod = Mod(entry.name, entry, kind, st.st_size, st.st_mtime, enabled)
+            size = st.st_size
+            if gdef.companions:
+                from .games import companion_files
+                for extra in companion_files(gdef, entry):
+                    try:
+                        size += extra.stat().st_size
+                    except OSError:
+                        pass
+            mod = Mod(entry.name, entry, kind, size, st.st_mtime, enabled)
             if ext in RISKY_EXTS:
                 mod.risky_files = [entry.name]
             if st.st_size == 0:

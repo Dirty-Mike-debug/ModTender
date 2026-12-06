@@ -105,6 +105,8 @@ def _install_one(game, src: Path, result: InstallResult) -> None:
             return _bethesda(game, src, zf, members, result)
         if gdef.id == "valheim":
             return _bepinex(game, src, zf, members, result)
+        if gdef.id == "manorlords":
+            return _manorlords(game, src, zf, members, result)
         if gdef.allow_folders:
             return _folders(game, src, zf, members, result)
         # Loose files the game uses directly, packed in a zip (e.g. a Minecraft .jar or Sims .package).
@@ -116,6 +118,47 @@ def _install_one(game, src: Path, result: InstallResult) -> None:
             hint = src.stem if len(main) == 1 else ""  # one mod in the zip: name it after the download
             _extract(game, zf, m, game.mods_dir / PurePosixPath(m).name, result, hint=hint)
             result.installed.append(f"{src.stem} ({PurePosixPath(m).name})" if hint else PurePosixPath(m).name)
+
+
+def _manorlords(game, src, zf, members, result) -> None:
+    """Pak mods (.pak + .utoc + .ucas) go flat into ~mods. A zip laid out from the game folder
+    (ManorLords/Content/..., ManorLords/Binaries/...) is unpacked there. UE4SS script mods
+    (Mods/<Name>/Scripts/main.lua) go to Binaries/Win64's Mods folder."""
+    from .manorlords import game_root
+    root = game_root(game.mods_dir)
+    lower = [m.lower() for m in members]
+    if any(m.startswith("manorlords/") for m in lower):
+        for m in members:
+            if m.lower().startswith("manorlords/"):
+                _extract(game, zf, m, root.parent / m, result)
+        result.installed.append(f"{src.stem} (into the game folder)")
+        return
+    # UE4SS script mods: Mods/<Name>/Scripts/main.lua (or dlls/main.dll). Take the whole Mods/<Name> folder.
+    names = sorted({re.search(r"(?:^|/)mods/([^/]+)/(?:scripts|dlls)/", l).group(1)
+                    for l in lower if re.search(r"(?:^|/)mods/[^/]+/(?:scripts|dlls)/", l)})
+    scripts = []
+    if names:
+        win64 = root / "Binaries" / "Win64"
+        mods_home = win64 / "ue4ss" / "Mods" if (win64 / "ue4ss").is_dir() else win64 / "Mods"
+        for m, l in zip(members, lower):
+            hit = re.search(r"(?:^|/)mods/([^/]+)/", l)
+            if hit and hit.group(1) in names and not l.endswith((".pak", ".utoc", ".ucas")):
+                rel = m[hit.start(1):]
+                _extract(game, zf, m, mods_home / rel, result)
+                scripts.append(m)
+        for low in names:
+            folder = next((p for p in mods_home.iterdir() if p.name.lower() == low), None)
+            if folder and not (folder / "enabled.txt").exists():
+                (folder / "enabled.txt").write_text("", encoding="utf-8")  # UE4SS only runs mods marked enabled
+            result.installed.append(f"{folder.name if folder else low} (UE4SS script mod)")
+    paks = [m for m in members if PurePosixPath(m).suffix.lower() in (".pak", ".utoc", ".ucas")]
+    for m in paks:
+        _extract(game, zf, m, game.mods_dir / PurePosixPath(m).name, result)
+    stems = sorted({PurePosixPath(m).stem for m in paks})
+    result.installed += [f"{s} ({', '.join(sorted(PurePosixPath(m).suffix for m in paks if PurePosixPath(m).stem == s))})"
+                         for s in stems]
+    if not paks and not scripts:
+        raise InstallError("couldn't find a .pak or a script mod in this zip. Check the mod's install instructions.")
 
 
 def _cyberpunk(game, src, zf, members, result) -> None:

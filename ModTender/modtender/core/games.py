@@ -29,6 +29,9 @@ class GameDef:
     name_prefix: str = ""  # mod names must start with this; Fix renames by adding it
     script_conflicts: bool = False  # mods replace whole script files, so two mods can't both change one
     folder_prefix: str = ""  # only folders starting with this are mods (Arma 3's @mods in the game folder)
+    # Files that belong to a mod file with the same name (Unreal Engine 5: mod.pak + mod.utoc + mod.ucas).
+    # They're shown as one mod and always moved together.
+    companions: tuple[str, ...] = ()
 
 
 KNOWN_GAMES: tuple[GameDef, ...] = (
@@ -84,6 +87,13 @@ KNOWN_GAMES: tuple[GameDef, ...] = (
             # Creative Assembly's own packs (the header check in totalwar.py catches the rest).
             protected_rule=r"^(audio|boot|campaign_variants|data|local_[a-z]{2}|models\d*|movies\d*|shaders\d*|"
                            r"terrain\d*|tiles\d*|variants\d*|warmachines\d*|blood|animations?)(_\w+)?\.pack$"),
+    GameDef("manorlords", "Manor Lords",
+            ("{steam:Manor Lords}/ManorLords/Content/Paks/~mods",
+             "C:/XboxGames/Manor Lords/Content/ManorLords/Content/Paks/~mods",
+             "C:/GOG Games/Manor Lords/ManorLords/Content/Paks/~mods"),
+            extensions=(".pak", ".utoc", ".ucas"), companions=(".utoc", ".ucas"), steam_appid=1363080,
+            rule_hint="Manor Lords loads .pak mods from ManorLords\\Content\\Paks\\~mods. Newer mods come as three "
+                      "files (.pak, .utoc and .ucas) that must stay together."),
     GameDef("planetzoo", "Planet Zoo", ("{steam:Planet Zoo}/win64/ovldata",), folders_only=True, steam_appid=703080,
             # Frontier's own content folders sit next to the mods in ovldata.
             protected_rule=r"^(Content\w*|GameMain\w*|Init\w*|Shared\w*|Frontier\w*)$"),
@@ -305,3 +315,15 @@ def make_custom_game_entry(name: str, folder: str, existing_ids: set[str]) -> di
     while gid in existing_ids:
         gid, n = f"custom-{slug}-{n}", n + 1
     return {"id": gid, "name": name, "path": folder, "base": "custom"}
+
+
+def companion_files(gdef: GameDef, path: Path) -> list[Path]:
+    """The files that travel with this mod file (mod.utoc / mod.ucas next to mod.pak)."""
+    if not gdef.companions or not path.is_file() or path.suffix.lower() in gdef.companions:
+        return []
+    out = []
+    for ext in gdef.companions:
+        for cand in (path.with_suffix(ext), path.with_suffix(ext.upper())):
+            if cand.is_file() and cand not in out:
+                out.append(cand)
+    return out
