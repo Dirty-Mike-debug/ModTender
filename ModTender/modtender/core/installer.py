@@ -103,7 +103,7 @@ def _install_one(game, src: Path, result: InstallResult) -> None:
             return _cyberpunk(game, src, zf, members, result)
         if gdef.id in ("skyrimse", "fallout4"):
             return _bethesda(game, src, zf, members, result)
-        if gdef.id == "valheim":
+        if gdef.id in ("valheim", "tcgshop"):
             return _bepinex(game, src, zf, members, result)
         if gdef.id == "manorlords":
             return _manorlords(game, src, zf, members, result)
@@ -194,6 +194,26 @@ def _bepinex(game, src, zf, members, result) -> None:
         low = [p.lower() for p in parts]
         return "/".join(parts[low.index("plugins") + 1:]) if "plugins" in low[:-1] else None
 
+    # A zip laid out from the game folder (BepInEx/plugins/..., BepInEx/patchers/..., BepInEx/config/...):
+    # unpack it into the game folder the way its author laid it out. Card packs rely on this: they add
+    # files to another mod's folder (BepInEx/plugins/TextureReplacer/objects_textures/...).
+    low = [m.lower() for m in members]
+    starts = [l.find("bepinex/") for l in low]
+    if any(i >= 0 for i in starts):
+        root = game.mods_dir.parent.parent  # .../<game>/BepInEx/plugins -> .../<game>
+        bad = [m for m, i in zip(members, starts) if i < 0 and not m.lower().endswith(
+            ("readme.md", "readme.txt", "changelog.md", "manifest.json", "icon.png"))]
+        if bad and all(PurePosixPath(m).name.lower() in ("winhttp.dll", "doorstop_config.ini", ".doorstop_version",
+                                                         "changelog.txt") for m in bad):
+            bad = []  # BepInEx itself: its loader files sit next to the game's .exe
+        if not bad:
+            for m, i in zip(members, starts):
+                if i >= 0:
+                    _extract(game, zf, m, root / m[i:], result)
+                elif PurePosixPath(m).name.lower() in ("winhttp.dll", "doorstop_config.ini", ".doorstop_version"):
+                    _extract(game, zf, m, root / PurePosixPath(m).name, result)
+            result.installed.append(f"{src.stem} (into the game's BepInEx folder)")
+            return
     folder = game.mods_dir / src.stem
     plugin_files = [(m, plugin_rel(m)) for m in members if plugin_rel(m)]
     if plugin_files:  # Thunderstore package: manifest.json, icon.png, plugins/...
@@ -206,12 +226,14 @@ def _bepinex(game, src, zf, members, result) -> None:
         raise InstallError("there's no plugin (.dll) inside this zip.")
     prefix = _common_prefix(members)
     extras = ("manifest.json", "icon.png", "readme.md", "changelog.md")
+    if prefix.strip("/") and "/" not in prefix.strip("/"):
+        folder = game.mods_dir / prefix.strip("/")  # the zip holds one folder: keep its name (TextureReplacer)
     _move_aside(game, folder, result)
     for m in members:
         rel = m[len(prefix):]
         if rel.lower() not in extras:
             _extract(game, zf, m, folder / rel, result, aside=False)
-    result.installed.append(f"{src.stem} (plugin folder)")
+    result.installed.append(f"{folder.name} (plugin folder)")
 
 
 def _folders(game, src, zf, members, result) -> None:

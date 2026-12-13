@@ -43,6 +43,7 @@ SEARCH_URLS = {
     "warhammer3": "https://steamcommunity.com/workshop/browse/?appid=1142710&searchtext={q}",
     "planetzoo": "https://www.nexusmods.com/planetzoo/search/?gsearch={q}",
     "manorlords": "https://www.nexusmods.com/manorlords/search/?gsearch={q}",
+    "tcgshop": "https://www.nexusmods.com/tcgcardshopsimulator/search/?gsearch={q}",
 }
 
 
@@ -323,6 +324,9 @@ def analyze(scan: ScanResult) -> list[Issue]:
         elif gdef.id in ("arma3", "dayz"):
             from .arma import analyze_arma3
             found = analyze_arma3(scan.mods, game_name=gdef.name, check_keys=gdef.id == "arma3")
+        elif gdef.id in ("valheim", "tcgshop"):
+            from .bepinex import analyze_bepinex
+            found = analyze_bepinex(gdef.name, game.mods_dir)
         elif gdef.id == "manorlords":
             from .manorlords import analyze_manorlords
             found = analyze_manorlords(scan.mods, game.mods_dir)

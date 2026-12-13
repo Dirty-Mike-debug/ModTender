@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05 12:00",
+ "updated": "2026-12-13 12:00",
  "kinds": {
   "official": "Official",
   "trusted": "Trusted community site",
@@ -662,6 +662,33 @@
     "Manor Lords has no official mod support yet. After a game update, turn mods off until they're updated.",
     "Newer mods are three files (.pak, .utoc, .ucas) with the same name. Keep all three together in ~mods.",
     "The developer asks players not to report bugs while mods are on."
+   ]
+  },
+  "tcgshop": {
+   "name": "TCG Card Shop Simulator",
+   "sources": [
+    {
+     "name": "Nexus Mods",
+     "kind": "trusted",
+     "url": "https://www.nexusmods.com/tcgcardshopsimulator",
+     "note": "Most mods and card packs. Download, then drop the zip on ModTender's Mods page."
+    },
+    {
+     "name": "Thunderstore",
+     "kind": "trusted",
+     "url": "https://thunderstore.io/c/tcg-card-shop-simulator/",
+     "note": "BepInEx plugins, with a mod manager if you want one."
+    },
+    {
+     "name": "BepInEx Pack",
+     "kind": "loader",
+     "url": "https://www.nexusmods.com/tcgcardshopsimulator/mods/8",
+     "note": "Needed for every mod. Unzip it into the game folder (next to Card Shop Simulator.exe) and start the game once."
+    }
+   ],
+   "tips": [
+    "Card packs usually need TextureReplacer and/or More Card Expansions: check each mod's requirements.",
+    "Press F1 in game to change mod settings (Configuration Manager)."
    ]
   }
  }

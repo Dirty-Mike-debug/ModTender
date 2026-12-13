@@ -59,6 +59,9 @@ def find_logs(game) -> list[Path]:
         found += [logs / "SMAPI-crash.txt", logs / "SMAPI-latest.txt"]
     elif gid == "valheim":
         found += [mods.parent / "LogOutput.log", paths.LOCALLOW / "IronGate" / "Valheim" / "Player.log"]
+    elif gid == "tcgshop":
+        found += [mods.parent / "LogOutput.log"]
+        found += list((paths.LOCALLOW / "OPNeon Games").glob("*/Player.log"))
     elif gid in ("fs25", "fs22"):
         found.append(mods.parent / "log.txt")
     elif gid == "arma3":

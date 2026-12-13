@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.0
+- **TCG Card Shop Simulator.** BepInEx plugins in BepInEx\\plugins.
+  - Install mod handles the usual zips: plugins get their own folder (named after the mod, like TextureReplacer, not after the download), and zips laid out from the game folder (BepInEx\\plugins\\…, BepInEx\\patchers\\…) are unpacked where their author put them, so card packs land inside TextureReplacer where they belong. The BepInEx pack itself can be installed by dropping its zip too.
+  - Checks: plugins installed without BepInEx, and the same plugin .dll installed twice.
+  - Reads BepInEx's LogOutput.log and the game's Player.log, warns after game updates, and Play works.
+- Valheim gets the same two BepInEx checks, and the same smarter zip handling.
+
 ## 0.30.0
 - **Manor Lords.** Pak mods in ManorLords\\Content\\Paks\\~mods (Steam, Xbox app and GOG installs).
   - Newer Unreal Engine 5 mods are three files (.pak, .utoc, .ucas). ModTender shows each set as one mod and always moves, renames, quarantines and backs up all three together.

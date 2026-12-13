@@ -21,7 +21,7 @@ APP_IDS = {
     "ets2": 227300, "ats": 270880, "sims4": 1222670, "cs2": 949230, "snowrunner": 1465360,
     "arma3": 107410, "reforger": 1874880, "deadlock": 1422450,
     "dayz": 221100, "warhammer3": 1142710, "planetzoo": 703080,
-    "manorlords": 1363080,
+    "manorlords": 1363080, "tcgshop": 3070070,
 }
 
 # What tends to break after a patch, per game: (what to look for, advice).
@@ -38,6 +38,9 @@ RISKS = {
     "bg3": ("Script Extender and mods that need it",
             "Update the BG3 Script Extender first. The game may also reset your mod order, so check "
             "your mod manager's load order."),
+    "tcgshop": ("BepInEx plugins, and card mods that need More Card Expansions or TextureReplacer",
+                "Code mods often break after TCG Card Shop Simulator updates. Update BepInEx plugins (and the "
+                "loaders card packs depend on) from their Nexus or Thunderstore pages before you load your shop."),
     "valheim": ("BepInEx plugins (.dll mods)",
                 "Code mods often break after Valheim updates. Check each mod's page (Thunderstore or "
                 "Nexus) for an update before you join a world."),
