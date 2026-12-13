@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.31.1
+- Install mod: the BepInEx pack for TCG Card Shop Simulator (which also ships version.dll) now installs straight into the game folder when you drop its zip, like other BepInEx packs.
+
 ## 0.31.0
 - **TCG Card Shop Simulator.** BepInEx plugins in BepInEx\\plugins.
   - Install mod handles the usual zips: plugins get their own folder (named after the mod, like TextureReplacer, not after the download), and zips laid out from the game folder (BepInEx\\plugins\\…, BepInEx\\patchers\\…) are unpacked where their author put them, so card packs land inside TextureReplacer where they belong. The BepInEx pack itself can be installed by dropping its zip too.

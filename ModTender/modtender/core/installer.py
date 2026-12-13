@@ -188,6 +188,10 @@ def _bethesda(game, src, zf, members, result) -> None:
     result.installed.append(f"{src.stem} ({count} files into Data)")
 
 
+# BepInEx's own loader files, which sit next to the game's .exe (some packs ship version.dll as well).
+LOADER_FILES = ("winhttp.dll", "version.dll", "doorstop_config.ini", ".doorstop_version")
+
+
 def _bepinex(game, src, zf, members, result) -> None:
     def plugin_rel(m: str) -> str | None:
         parts = PurePosixPath(m).parts
@@ -203,14 +207,13 @@ def _bepinex(game, src, zf, members, result) -> None:
         root = game.mods_dir.parent.parent  # .../<game>/BepInEx/plugins -> .../<game>
         bad = [m for m, i in zip(members, starts) if i < 0 and not m.lower().endswith(
             ("readme.md", "readme.txt", "changelog.md", "manifest.json", "icon.png"))]
-        if bad and all(PurePosixPath(m).name.lower() in ("winhttp.dll", "doorstop_config.ini", ".doorstop_version",
-                                                         "changelog.txt") for m in bad):
+        if bad and all(PurePosixPath(m).name.lower() in LOADER_FILES + ("changelog.txt",) for m in bad):
             bad = []  # BepInEx itself: its loader files sit next to the game's .exe
         if not bad:
             for m, i in zip(members, starts):
                 if i >= 0:
                     _extract(game, zf, m, root / m[i:], result)
-                elif PurePosixPath(m).name.lower() in ("winhttp.dll", "doorstop_config.ini", ".doorstop_version"):
+                elif PurePosixPath(m).name.lower() in LOADER_FILES:
                     _extract(game, zf, m, root / PurePosixPath(m).name, result)
             result.installed.append(f"{src.stem} (into the game's BepInEx folder)")
             return
