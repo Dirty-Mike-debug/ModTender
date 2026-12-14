@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import shutil
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -193,6 +194,14 @@ LOADER_FILES = ("winhttp.dll", "version.dll", "doorstop_config.ini", ".doorstop_
 
 
 def _bepinex(game, src, zf, members, result) -> None:
+    # Laid out from inside BepInEx (plugins/..., patchers/..., config/...): unpack into BepInEx as-is.
+    tops = {m.split("/", 1)[0].lower() for m in members}
+    if tops <= {"plugins", "patchers", "config"}:
+        bep = game.mods_dir.parent
+        for m in members:
+            _extract(game, zf, m, bep / m, result)
+        result.installed.append(f"{src.stem} (into the game's BepInEx folder)")
+        return
     def plugin_rel(m: str) -> str | None:
         parts = PurePosixPath(m).parts
         low = [p.lower() for p in parts]
@@ -263,8 +272,11 @@ def _folders(game, src, zf, members, result) -> None:
 
 def _safe_members(zf: zipfile.ZipFile) -> list[str]:
     out = []
+    zf._modtender_names = {}  # tidied name -> name in the zip (zips made on Windows can use backslashes)
     for info in zf.infolist():
         name = info.filename.replace("\\", "/")
+        if name != info.filename:
+            zf._modtender_names[name] = info.filename
         if info.is_dir() or not name.strip("/"):
             continue
         parts = PurePosixPath(name).parts
@@ -325,11 +337,28 @@ def _copy(game, src: Path, dest: Path, result: InstallResult) -> None:
 def _extract(game, zf: zipfile.ZipFile, member: str, dest: Path, result: InstallResult, aside: bool = True,
              hint: str = "") -> None:
     dest = _deadlock_name(game, dest, hint)
+    member = getattr(zf, "_modtender_names", {}).get(member, member)
+    if _same_file(zf.getinfo(member), dest):
+        return  # already installed exactly like this: nothing to replace
     if aside:
         _move_aside(game, dest, result)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with zf.open(member) as fin, open(dest, "wb") as fout:
         shutil.copyfileobj(fin, fout)
+
+
+def _same_file(info: zipfile.ZipInfo, dest: Path) -> bool:
+    """True when dest already holds exactly this zip entry (same size and CRC)."""
+    try:
+        if not dest.is_file() or dest.stat().st_size != info.file_size:
+            return False
+        crc = 0
+        with open(dest, "rb") as fh:
+            for block in iter(lambda: fh.read(1024 * 1024), b""):
+                crc = zlib.crc32(block, crc)
+        return crc == info.CRC
+    except OSError:
+        return False
 
 
 def _place_tree(game, src: Path, dest: Path, result: InstallResult) -> None:

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.2
+- Install mod: zips made with Windows-style paths (folder\\file) install correctly for every game. Before, they could fail with "no item named …".
+- BepInEx games: zips laid out from inside the BepInEx folder (plugins\\…, patchers\\…, config\\…), like Enhanced Prefab Loader's, are unpacked into BepInEx as-is, so their patchers land in the right place.
+- Installing a zip again no longer moves aside files that are already installed and identical. Handy for big card packs.
+
 ## 0.31.1
 - Install mod: the BepInEx pack for TCG Card Shop Simulator (which also ships version.dll) now installs straight into the game folder when you drop its zip, like other BepInEx packs.
 
